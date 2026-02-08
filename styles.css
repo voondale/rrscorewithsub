@@ -37,3 +37,17 @@ button.add-phone{background:#0b1220;border:1px dashed #334155;color:#94a3b8;padd
 a.wa-icon { display:inline-flex; align-items:center; justify-content:center; width:28px; height:28px; border-radius:6px; color:#22c55e; background:rgba(34,197,94,.12); border:1px solid #14532d; text-decoration:none; }
 a.wa-icon:hover { background: rgba(34,197,94,.22); }
 .wa-svg { width:18px; height:18px; display:block; }
+
+/* Badges (status pill + dot) */
+.badge{
+  display:inline-flex; align-items:center; gap:6px;
+  border:1px solid #1f2937; border-radius:999px;
+  padding:4px 10px; font-size:.85rem
+}
+.badge .dot{ width:8px; height:8px; border-radius:50% }
+/* Completed (green) */
+.badge-success{ background:rgba(34,197,94,.15); border-color:#14532d }
+.badge-success .dot{ background:#22c55e }
+/* Not played (muted gray) */
+.badge-muted{ background:rgba(148,163,184,.15); border-color:#1f2937 }
+.badge-muted .dot{ background:#94a3b8 }

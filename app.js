@@ -1,4 +1,4 @@
-// v5.3.4 – Substitutes get NO stats; only originals are zeroed. Added standings columns for sub counts.
+// v5.3.5 – Restores status badge styles; logic same as v5.3.4 (subs get no stats)
 const ADMIN_PASSWORD = 'doubletrouble';
 const db = firebase.firestore();
 const auth = firebase.auth();
@@ -122,9 +122,9 @@ function renderMatchesTable(){
   const tbody = document.querySelector('#matchesTable tbody'); if (!tbody) return; tbody.innerHTML = '';
   schedule.forEach(m => {
     const r = results[m.id]; const isDone = !!r; const setText = isDone ? `${r.set.team1}-${r.set.team2}` : '-';
-    const statusHTML = isDone ? `<span class="badge badge-success"><span class="dot"></span>Completed</span>` : `<span class="badge badge-muted"><span class="dot"></span>Not played</span>`;
+    const statusHTML = isDone ? `<span class=\"badge badge-success\"><span class=\"dot\"></span>Completed</span>` : `<span class=\"badge badge-muted\"><span class=\"dot\"></span>Not played</span>`;
     const tr = document.createElement('tr');
-    tr.innerHTML = `<td>${m.round ?? ''}</td><td>${m.team1} <span class="vs">vs</span> ${m.team2}</td><td><strong>${setText}</strong></td><td>${statusHTML}</td><td><button data-action="edit" data-id="${m.id}">Edit</button><button class="danger" data-action="clear" data-id="${m.id}">Delete</button></td>`;
+    tr.innerHTML = `<td>${m.round ?? ''}</td><td>${m.team1} <span class=\"vs\">vs</span> ${m.team2}</td><td><strong>${setText}</strong></td><td>${statusHTML}</td><td><button data-action=\"edit\" data-id=\"${m.id}\">Edit</button><button class=\"danger\" data-action=\"clear\" data-id=\"${m.id}\">Delete</button></td>`;
     tbody.appendChild(tr);
   });
 }
@@ -132,7 +132,6 @@ function renderMatchesTable(){
 // ---------- Standings logic (subs do NOT get stats) ----------
 function recomputeStandings(){
   const s = {}; function ensure(p){ if(!s[p]) s[p] = { Player:p, Pts:0, MP:0, W:0, Raw:0, L:0 }; }
-  // Pre-ensure: all players from schedule and from playersMap so they display
   schedule.forEach(m => { splitTeam(m.team1).forEach(ensure); splitTeam(m.team2).forEach(ensure); });
   Object.keys(playersMap||{}).forEach(ensure);
 
@@ -141,11 +140,10 @@ function recomputeStandings(){
     const t1 = splitTeam(m.team1); const t2 = splitTeam(m.team2);
     const map = subsByMatch[id] || {}; // { original: substitute }
 
-    // EFFECTIVE participants: remove any originals who were substituted; DO NOT add the substitutes
+    // EFFECTIVE participants: remove originals who were substituted; DO NOT add substitutes
     const t1Eff = t1.filter(p => !(p in map));
     const t2Eff = t2.filter(p => !(p in map));
 
-    // No ensure for substitutes — they get no stats by design
     [...t1Eff, ...t2Eff].forEach(ensure);
     [...t1Eff, ...t2Eff].forEach(p => s[p].MP += 1);
 
@@ -172,16 +170,17 @@ function renderStandings(){
     const digits = (phoneRaw.match(/\d+/g) || []).join('');
     const waLink = digits ? `https://wa.me/${digits}` : '';
     const phoneHTML = digits
-      ? `<a href="${waLink}" target="_blank" class="wa-icon" aria-label="Chat on WhatsApp" title="Chat on WhatsApp"><svg viewBox="0 0 32 32" class="wa-svg" role="img" aria-hidden="true"><path fill="currentColor" d="M16 3C9.38 3 4 8.38 4 15c0 2.31.66 4.47 1.8 6.3L4 29l7.9-1.8A11.9 11.9 0 0 0 16 27c6.62 0 12-5.38 12-12S22.62 3 16 3zm0 22.4c-1.7 0-3.3-.44-4.72-1.22l-.34-.19-4.04.92.86-3.94-.2-.33A9.37 9.37 0 0 1 6.6 15c0-5.19 4.21-9.4 9.4-9.4s9.4 4.21 9.4 9.4-4.21 9.4-9.4 9.4zm5.14-6.93c-.28-.14-1.66-.82-1.92-.91-.26-.1-.45-.14-.65.14-.2.29-.74.91-.91 1.1-.17.2-.34.22-.63.08-.28-.14-1.18-.43-2.25-1.39-.83-.74-1.39-1.66-1.55-1.94-.17-.29-.02-.45.12-.59.13-.13.29-.34.43-.51.14-.17.17-.29.26-.48.08-.2.04-.36-.02-.51-.06-.14-.65-1.6-.89-2.19-.23-.56-.47-.48-.65-.49l-.55-.01c-.2 0-.51.08-.78.36-.26.29-1 1-1 2.43s1.03 2.82 1.18 3.01c.14.2 2.03 3.1 4.92 4.35.69.3 1.22.48 1.64.61.69.22 1.31.19 1.8.12.55-.08 1.66-.68 1.9-1.34.23-.66.23-1.22.16-1.34-.06-.12-.25-.19-.53-.33z"/></svg></a>`
-      : (isAdmin ? `<button class="add-phone" data-player="${r.Player}">+ add</button>` : '');
+      ? `<a href=\"${waLink}\" target=\"_blank\" class=\"wa-icon\" aria-label=\"Chat on WhatsApp\" title=\"Chat on WhatsApp\"><svg viewBox=\"0 0 32 32\" class=\"wa-svg\" role=\"img\" aria-hidden=\"true\"><path fill=\"currentColor\" d=\"M16 3C9.38 3 4 8.38 4 15c0 2.31.66 4.47 1.8 6.3L4 29l7.9-1.8A11.9 11.9 0 0 0 16 27c6.62 0 12-5.38 12-12S22.62 3 16 3zm0 22.4c-1.7 0-3.3-.44-4.72-1.22l-.34-.19-4.04.92.86-3.94-.2-.33A9.37 9.37 0 0 1 6.6 15c0-5.19 4.21-9.4 9.4-9.4s9.4 4.21 9.4 9.4-4.21 9.4-9.4 9.4zm5.14-6.93c-.28-.14-1.66-.82-1.92-.91-.26-.1-.45-.14-.65.14-.2.29-.74.91-.91 1.1-.17.2-.34.22-.63.08-.28-.14-1.18-.43-2.25-1.39-.83-.74-1.39-1.66-1.55-1.94-.17-.29-.02-.45.12-.59.13-.13.29-.34.43-.51.14-.17.17-.29.26-.48.08-.2.04-.36-.02-.51-.06-.14-.65-1.6-.89-2.19-.23-.56-.47-.48-.65-.49l-.55-.01c-.2 0-.51.08-
+.78.36-.26.29-1 1-1 2.43s1.03 2.82 1.18 3.01c.14.2 2.03 3.1 4.92 4.35.69.3 1.22.48 1.64.61.69.22 1.31.19 1.8.12.55-.08 1.66-.68 1.9-1.34.23-.66.23-1.22.16-1.34-.06-.12-.25-.19-.53-.33z\"/></svg></a>`
+      : (isAdmin ? `<button class=\"add-phone\" data-player=\"${r.Player}\">+ add</button>` : '');
     const substitutedCount = playersMap[r.Player]?.substitutedCount || 0;
     const subbingCount = playersMap[r.Player]?.subbingCount || 0;
 
     const tr = document.createElement('tr');
     tr.innerHTML = `
       <td>${i + 1}</td>
-      <td class="player-cell" data-orig="${r.Player}" title="${isAdmin ? 'Click to rename' : ''}" style="text-align:left; cursor:${isAdmin ? 'pointer' : 'default'}">${r.Player}</td>
-      <td class="phone-cell" data-player="${r.Player}" style="text-align:left">${phoneHTML}</td>
+      <td class=\"player-cell\" data-orig=\"${r.Player}\" title=\"${isAdmin ? 'Click to rename' : ''}\" style=\"text-align:left; cursor:${isAdmin ? 'pointer' : 'default'}\">${r.Player}</td>
+      <td class=\"phone-cell\" data-player=\"${r.Player}\" style=\"text-align:left\">${phoneHTML}</td>
       <td>${substitutedCount}</td>
       <td>${subbingCount}</td>
       <td><strong>${r.Pts}</strong></td>
@@ -197,7 +196,7 @@ function renderStandings(){
 function onStandingsClick(e){
   if(!isAdmin) return; const td = e.target.closest('td.player-cell'); if(!td) return;
   const original = (td.getAttribute('data-orig') || '').trim(); if(!original) return;
-  const proposed = prompt(`Rename player "${original}" to:`, ''); if (proposed == null) return;
+  const proposed = prompt(`Rename player \"${original}\" to:`, ''); if (proposed == null) return;
   const newName = proposed.trim(); if(!newName || newName === original) return; renamePlayerAcrossMatches(original, newName);
 }
 function onStandingsPhoneClick(e){
@@ -223,8 +222,8 @@ async function renamePlayerAcrossMatches(originalName, newName) {
     const newTeam2 = hasInT2 ? m.team2.replace(originalName, newName) : m.team2;
     affected.push({ id: m.id, newTeam1, newTeam2 });
   }
-  if (affected.length === 0) { alert(`No matches found with player "${originalName}".`); return; }
-  if (!confirm(`Update ${affected.length} match(es) to rename "${originalName}" -> "${newName}"?`)) return;
+  if (affected.length === 0) { alert(`No matches found with player \"${originalName}\".`); return; }
+  if (!confirm(`Update ${affected.length} match(es) to rename \"${originalName}\" -> \"${newName}\"?`)) return;
   const CHUNK = 400; try {
     for (let i = 0; i < affected.length; i += CHUNK) {
       const batch = db.batch(); const slice = affected.slice(i, i + CHUNK);
@@ -257,7 +256,7 @@ async function addSubstitution(){
   const m=schedule.find(x=>x.id===matchId); if(!m) return alert('Invalid match');
   const original=(document.getElementById('subsOriginal').value||'').trim(); if(!original) return alert('Choose the original player');
   const substitute=(document.getElementById('subsSubstitute').value||'').trim(); if(!substitute) return alert('Enter the substitute player');
-  const inMatch=playersInMatch(matchId); if(!inMatch.includes(original)) return alert(`"${original}" is not scheduled in this match`);
+  const inMatch=playersInMatch(matchId); if(!inMatch.includes(original)) return alert(`\"${original}\" is not scheduled in this match`);
   if(original===substitute) return alert('Original and substitute cannot be the same person');
   const id=`${matchId}__${original}`; const docRef=db.collection(SUBS_COL).doc(id); const snap=await docRef.get();
   const batch=db.batch();
@@ -275,7 +274,7 @@ async function addSubstitution(){
   await batch.commit(); document.getElementById('subsSubstitute').value=''; renderSubsTable();
 }
 async function deleteSubstitution(id, original, substitute){ if(!isAdmin) return; if(!confirm('Remove this substitution?')) return; const batch=db.batch(); batch.delete(db.collection(SUBS_COL).doc(id)); const subRef=db.collection(PLAYERS_COL).doc(substitute); batch.set(subRef,{ subbingCount: firebase.firestore.FieldValue.increment(-1), updatedAt: firebase.firestore.FieldValue.serverTimestamp() },{merge:true}); const origRef=db.collection(PLAYERS_COL).doc(original); batch.set(origRef,{ substitutedCount: firebase.firestore.FieldValue.increment(-1), updatedAt: firebase.firestore.FieldValue.serverTimestamp() },{merge:true}); await batch.commit(); renderSubsTable(); }
-function renderSubsTable(){ const tbody=document.querySelector('#subsTable tbody'); if(!tbody) return; const matchId=(document.getElementById('subsMatchSelect')?.value)||''; tbody.innerHTML=''; if(!matchId) return; const m=schedule.find(x=>x.id===matchId); const mapping=subsByMatch[matchId]||{}; Object.keys(mapping).sort((a,b)=>a.localeCompare(b)).forEach(original=>{ const substitute=mapping[original]; const id=`${matchId}__${original}`; const tr=document.createElement('tr'); tr.innerHTML=`<td>${m?.round ?? ''}</td><td>${original}</td><td>${substitute}</td><td><button class="danger" data-id="${id}" data-original="${original}" data-sub="${substitute}">Delete</button></td>`; tbody.appendChild(tr); }); tbody.querySelectorAll('button.danger').forEach(btn=>{ btn.onclick=()=>{ const id=btn.getAttribute('data-id'); const orig=btn.getAttribute('data-original'); const sub=btn.getAttribute('data-sub'); deleteSubstitution(id,orig,sub); }; }); }
+function renderSubsTable(){ const tbody=document.querySelector('#subsTable tbody'); if(!tbody) return; const matchId=(document.getElementById('subsMatchSelect')?.value)||''; tbody.innerHTML=''; if(!matchId) return; const m=schedule.find(x=>x.id===matchId); const mapping=subsByMatch[matchId]||{}; Object.keys(mapping).sort((a,b)=>a.localeCompare(b)).forEach(original=>{ const substitute=mapping[original]; const id=`${matchId}__${original}`; const tr=document.createElement('tr'); tr.innerHTML=`<td>${m?.round ?? ''}</td><td>${original}</td><td>${substitute}</td><td><button class=\"danger\" data-id=\"${id}\" data-original=\"${original}\" data-sub=\"${substitute}\">Delete</button></td>`; tbody.appendChild(tr); }); tbody.querySelectorAll('button.danger').forEach(btn=>{ btn.onclick=()=>{ const id=btn.getAttribute('data-id'); const orig=btn.getAttribute('data-original'); const sub=btn.getAttribute('data-sub'); deleteSubstitution(id,orig,sub); }; }); }
 
 // Upload/Reset
 async function uploadScheduleToFirestore(){ const file=document.getElementById('scheduleUpload').files[0]; if(!file) return alert('Choose a schedule .json file'); const text=await file.text(); let arr; try{ arr=JSON.parse(text);}catch{ return alert('Invalid JSON'); } if(!Array.isArray(arr)) return alert('Invalid format: expected an array'); if(!confirm('This will overwrite the current matches collection and clear all results. Continue?')) return; const batchSize=400; async function clearCollection(col){ const snap=await db.collection(col).get(); const chunks=[]; let cur=[]; snap.forEach(d=>{ cur.push(d); if(cur.length>=batchSize){ chunks.push(cur); cur=[]; } }); if(cur.length) chunks.push(cur); for(const group of chunks){ const batch=db.batch(); group.forEach(doc=>batch.delete(doc.ref)); await batch.commit(); } } await clearCollection(MATCHES_COL); await clearCollection(RESULTS_COL); const batch=db.batch(); arr.forEach((m,idx)=>{ const id=String(idx); const ref=db.collection(MATCHES_COL).doc(id); batch.set(ref,{ round:m.round, team1:m.team1, team2:m.team2 }); }); await batch.commit(); alert('Schedule uploaded to Firestore'); }
