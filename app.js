@@ -162,7 +162,14 @@ function recomputeStandings(){
 
 function renderStandings(){
   const s = window.___standings || {};
-  const rows = Object.values(s).sort((a,b)=> (b.Pts - a.Pts) || (b.W - a.W) || a.Player.localeCompare(b.Player));
+  //const rows = Object.values(s).sort((a,b)=> (b.Pts - a.Pts) || (b.W - a.W) || //a.Player.localeCompare(b.Player));
+  // Sort by Points (desc), then Raw (desc), then Player (A→Z)
+  const rows = Object.values(s).sort((a,b) =>
+    (b.Pts - a.Pts) ||
+    (b.Raw - a.Raw) ||
+    a.Player.localeCompare(b.Player)
+  );
+
   const tbody = document.querySelector('#standingsTable tbody'); if (!tbody) return; tbody.innerHTML = '';
 
   rows.forEach((r,i)=>{
